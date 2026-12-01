@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بوت التداول الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        bgDark: '#0b0e14',
+        // إعداد Firebase السحابي إذا كان متاحاً في البيئة، مع الاعتماد الكلي على التخزين المحلي المدمج عند غيابه
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-trading-bot-prod';
+        const firebaseConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        let db = null;
+        let auth = null;
+        let currentUserAuth = null;
+
+        function hasValidFirebaseConfig() {
+            if (!firebaseConfigStr) return false;
+            try {
+                const cfg = JSON.parse(firebaseConfigStr);
+                return Boolean(cfg && cfg.apiKey && cfg.projectId);
+            } catch (e) {
+                return false;
+            }
+        }
+    </script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            background-color: #0b0e14;
+            color: #f3f4f6;
+            font-family: 'Cairo', sans-serif;
+            overflow-x: hidden;
+            padding-bottom: 84px;
+        }
+        .num-font {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .gold-btn {
+            background: linear-gradient(180deg, #ffc61a 0%, #f5b800 100%);
+            box-shadow: 0 8px 24px -4px rgba(245, 184, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .gold-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 4px 12px -2px rgba(245, 184, 0, 0.25);
+        }
+        .green-btn {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 8px 22px -4px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transition: transform 0.15s ease;
+        }
+        .green-btn:active {
+            transform: scale(0.97);
+        }
+        .card-surface {
+            background: linear-gradient(180deg, #151a24 0%, #11151d 100%);
+            border: 1px solid #1e2533;
+        }
+        .nav-active-bar {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 34px;
+            height: 3px;
+            border-radius: 0 0 6px 6px;
+            background: #f5b800;
+            box-shadow: 0 2px 10px #f5b800;
+        }
+        .modal-backdrop {
+            background: rgba(5, 7, 11, 0.78);
+            backdrop-filter: blur(6px);
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #252d3d;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-bgDark text-textMain min-h-screen flex flex-col">
+
+    <!-- شريط علوي يحاكي شريط تطبيق تليجرام المصغر -->
+    <header id="tg-top-bar" class="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#171c26]/95 backdrop-blur-md border-b border-[#232a3b]">
+        <div class="flex items-center gap-3">
+            <button onclick="handleCloseApp()" class="w-8 h-8 flex items-center justify-center rounded-full text-gray-300 hover:bg-white/5 transition" title="إغلاق">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-end gap-[2px] h-4 px-1 py-0.5 rounded bg-[#1f2937]">
+                    <span class="w-1 h-2 bg-emerald-400 rounded-xs"></span>
+                    <span class="w-1 h-3.5 bg-sky-400 rounded-xs"></span>
+                    <span class="w-1 h-2.5 bg-rose-500 rounded-xs"></span>
+                </span>
+                <span id="header-app-title" class="font-bold text-[15px] text-white tracking-tight">بوت التداول الذكي</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 text-gray-300">
+            <button onclick="switchTab('home')" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/5 transition" title="تحديث">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+            <button onclick="showToast('معرف حسابك: ' + tgUser.id)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/5 transition" title="معلومات الحساب">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="5" r="2"/>
+                    <circle cx="12" cy="12" r="2"/>
+                    <circle cx="12" cy="19" r="2"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- حاوية المحتوى الرئيسية -->
+    <main class="flex-1 w-full max-w-md mx-auto px-4 pt-4">
+
+        <!-- ==================== 1. الشاشة الرئيسية ==================== -->
+        <section id="view-home" class="space-y-4">
+            <!-- الترحيب + زر التنبيهات والإشعارات -->
+            <div class="flex items-center justify-between pt-1">
+                <button onclick="openNotificationsModal()" class="w-11 h-11 rounded-full bg-cardElevated border border-borderDark flex items-center justify-center text-gray-200 hover:border-goldPrimary/40 transition relative" title="الإشعارات والتنبيهات">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    <span id="notif-bell-dot" class="hidden absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-goldPrimary"></span>
+                </button>
+
+                <div class="text-right">
+                    <p class="text-xs text-textMuted font-medium">مرحباً بعودتك،</p>
+                    <h1 id="home-user-name" onclick="handleSecretAdminTap()" class="text-2xl font-extrabold text-white mt-0.5 cursor-pointer active:text-goldPrimary transition">جاسم</h1>
+                </div>
+            </div>
+
+            <!-- بطاقة الرصيد الرئيسية -->
+            <div class="card-surface rounded-3xl p-6 text-center relative overflow-hidden">
+                <div class="flex justify-center mb-3">
+                    <button onclick="openNotificationsModal()" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1b212e] border border-[#283144] text-xs text-gray-200 hover:border-goldPrimary/50 transition max-w-full">
+                        <span class="w-2 h-2 rounded-full bg-goldPrimary shrink-0"></span>
+                        <svg class="w-3.5 h-3.5 text-goldPrimary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span id="home-latest-notif" class="truncate">التنبيهات والإشعارات</span>
+                    </button>
+                </div>
+
+                <p class="text-sm text-textMuted font-medium mb-1">إجمالي الرصيد</p>
+                <div id="home-total-balance" class="num-font text-[42px] leading-tight font-extrabold text-white tracking-tight mb-6">
+                    $0.00
+                </div>
+
+                <div class="space-y-2.5">
+                    <button onclick="openActionModal('deposit')" class="gold-btn w-full py-3.5 rounded-2xl text-[#11141a] font-extrabold text-base flex items-center justify-center gap-2">
+                        <span>إيداع</span>
+                        <svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                        </svg>
+                    </button>
+
+                    <!-- زر التداول الذكي يظهر تلقائياً عندما يكون للمستخدم رصيد أكبر من 0 -->
+                    <button id="home-start-trade-btn" onclick="openTradeModal()" class="hidden green-btn w-full py-3.5 rounded-2xl text-white font-extrabold text-base flex items-center justify-center gap-2">
+                        <span>بدء التداول الذكي</span>
+                        <svg class="w-5 h-5 stroke-[2.3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- بطاقتا إجمالي الخسائر وإجمالي الأرباح -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="card-surface rounded-3xl p-4 flex flex-col justify-between min-h-[126px]">
+                    <div class="flex justify-end">
+                        <div class="w-10 h-10 rounded-full bg-lossBg flex items-center justify-center text-lossRed">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-right mt-3">
+                        <p class="text-xs text-textMuted font-semibold mb-1">إجمالي الخسائر</p>
+                        <p id="home-total-loss" class="num-font text-xl font-extrabold text-lossRed">$0.00</p>
+                    </div>
+                </div>
+
+                <div class="card-surface rounded-3xl p-4 flex flex-col justify-between min-h-[126px]">
+                    <div class="flex justify-end">
+                        <div class="w-10 h-10 rounded-full bg-profitBg flex items-center justify-center text-profitGreen">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-right mt-3">
+                        <p class="text-xs text-textMuted font-semibold mb-1">إجمالي الأرباح</p>
+                        <p id="home-total-profit" class="num-font text-xl font-extrabold text-profitGreen">$0.00</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. شاشة الصفقات ==================== -->
+        <section id="view-trades" class="hidden space-y-5">
+            <div class="pt-1 text-right">
+                <h2 class="text-2xl font-extrabold text-white">سجل الصفقات</h2>
+            </div>
+
+            <div class="bg-[#12161f] border border-borderDark rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+                <button id="btn-trades-closed" onclick="setTradesFilter('closed')" class="py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-textMuted hover:text-white transition">
+                    <span>مغلقة</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </button>
+
+                <button id="btn-trades-open" onclick="setTradesFilter('open')" class="gold-btn py-2.5 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 text-[#11141a]">
+                    <span>مفتوحة</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="trades-list-container" class="space-y-3 pt-4">
+                <div id="trades-empty-state" class="flex flex-col items-center justify-center py-14 text-center">
+                    <div class="w-16 h-16 rounded-full bg-[#1a202c] border border-[#252e40] flex items-center justify-center text-gray-400 mb-4">
+                        <svg id="trades-empty-icon" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 id="trades-empty-title" class="text-lg font-bold text-white mb-1">لا توجد صفقات مفتوحة</h3>
+                    <p id="trades-empty-sub" class="text-xs text-textMuted">يمكنك بدء صفقات جديدة من الشاشة الرئيسية</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. شاشة المحفظة ==================== -->
+        <section id="view-wallet" class="hidden space-y-4">
+            <div class="flex items-center justify-between pt-1">
+                <button onclick="openHistoryModal()" class="w-11 h-11 rounded-full bg-cardElevated border border-borderDark flex items-center justify-center text-gray-200 hover:border-goldPrimary/40 transition" title="سجل العمليات">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </button>
+                <div class="text-right">
+                    <h2 class="text-2xl font-extrabold text-white">المحفظة المالية</h2>
+                    <p class="text-xs text-textMuted mt-0.5">إدارة الأصول والعمليات</p>
+                </div>
+            </div>
+
+            <div class="card-surface rounded-3xl p-6 text-center relative overflow-hidden">
+                <div class="flex justify-center mb-3">
+                    <div class="w-12 h-12 rounded-2xl bg-[#2a220c] border border-goldPrimary/25 flex items-center justify-center text-goldPrimary">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <p class="text-sm text-textMuted font-medium mb-1">الرصيد المتاح</p>
+                <div id="wallet-available-balance" class="num-font text-[42px] leading-tight font-extrabold text-white tracking-tight mb-6">
+                    $0.00
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="openActionModal('withdraw')" class="bg-[#1b202b] hover:bg-[#222836] border border-[#2a3244] py-3.5 px-4 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <span>سحب</span>
+                        <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                        </svg>
+                    </button>
+
+                    <button onclick="openActionModal('deposit')" class="gold-btn py-3.5 px-4 rounded-2xl text-[#11141a] font-extrabold text-sm flex items-center justify-center gap-2">
+                        <span>إيداع</span>
+                        <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="switchTab('referral')" class="w-full card-surface hover:border-goldPrimary/40 rounded-3xl p-4 flex items-center justify-between transition text-right group">
+                <svg class="w-5 h-5 text-textMuted group-hover:text-white group-hover:-translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                </svg>
+
+                <div class="flex items-center gap-3.5">
+                    <div>
+                        <h3 class="font-bold text-white text-base">دعوة الأصدقاء</h3>
+                        <p class="text-xs text-textMuted mt-0.5">اربح 10% من أول إيداع لكل صديق تدعوه</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-[#2a220c] border border-goldPrimary/25 flex items-center justify-center text-goldPrimary shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+                        </svg>
+                    </div>
+                </div>
+            </button>
+
+            <div class="space-y-3 pt-1">
+                <h3 class="text-lg font-extrabold text-white text-right">إحصائيات التداول</h3>
+
+                <div class="card-surface rounded-3xl p-4 flex items-center justify-between">
+                    <div class="text-left">
+                        <p class="text-xs text-textMuted font-semibold mb-1">إجمالي الأرباح</p>
+                        <p id="wallet-stat-profit" class="num-font text-2xl font-extrabold text-profitGreen">$0.00</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-profitBg flex items-center justify-center text-profitGreen">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="card-surface rounded-3xl p-4 flex items-center justify-between">
+                    <div class="text-left">
+                        <p class="text-xs text-textMuted font-semibold mb-1">إجمالي الخسائر</p>
+                        <p id="wallet-stat-loss" class="num-font text-2xl font-extrabold text-lossRed">$0.00</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-lossBg flex items-center justify-center text-lossRed">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="card-surface rounded-3xl p-4 flex items-center justify-between">
+                    <div class="text-left">
+                        <p class="text-xs text-textMuted font-semibold mb-1">صافي الحساب (PnL)</p>
+                        <p id="wallet-stat-pnl" class="num-font text-2xl font-extrabold text-lossRed">$0.00</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-[#1c2230] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. شاشة دعوة الأصدقاء ==================== -->
+        <section id="view-referral" class="hidden space-y-4">
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="card-surface rounded-3xl p-4 flex flex-col justify-between min-h-[126px]">
+                    <div class="flex justify-end">
+                        <div class="w-10 h-10 rounded-full bg-profitBg flex items-center justify-center text-profitGreen">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-right mt-3">
+                        <p class="text-xs text-textMuted font-semibold mb-1">إجمالي أرباح الدعوات</p>
+                        <p id="ref-total-earnings" class="num-font text-2xl font-extrabold text-profitGreen">$0.00</p>
+                    </div>
+                </div>
+
+                <div class="card-surface rounded-3xl p-4 flex flex-col justify-between min-h-[126px]">
+                    <div class="flex justify-end">
+                        <div class="w-10 h-10 rounded-full bg-sky-500/15 flex items-center justify-center text-sky-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="text-right mt-3">
+                        <p class="text-xs text-textMuted font-semibold mb-1">عدد المدعوين</p>
+                        <p id="ref-total-count" class="num-font text-2xl font-extrabold text-white">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-surface rounded-3xl p-5 text-right space-y-2">
+                <h3 class="text-goldPrimary font-extrabold text-base">كيف تعمل؟</h3>
+                <p class="text-sm text-gray-200 leading-relaxed">
+                    شارك رابطك مع أصدقائك. عندما يدخل أي شخص عبر رابطك ويقوم بأول إيداع، تحصل فوراً على <span class="text-goldPrimary font-bold num-font">10%</span> من مبلغ إيداعه في رصيدك.
+                </p>
+            </div>
+
+            <button onclick="copyReferralLink()" class="gold-btn w-full py-3.5 rounded-2xl text-[#11141a] font-extrabold text-sm flex items-center justify-center gap-2">
+                <span>نسخ رابط الدعوة الخاص بالبوت</span>
+                <svg class="w-4 h-4 stroke-[2.3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+            </button>
+
+            <div class="space-y-3 pt-1">
+                <h3 class="text-lg font-extrabold text-white text-right">الأشخاص الذين دخلوا عبر رابطك</h3>
+
+                <div id="referrals-list-container" class="space-y-2.5">
+                    <div class="card-surface rounded-3xl p-4 flex items-center justify-between">
+                        <span class="px-3.5 py-1.5 rounded-full bg-[#222836] border border-[#2f384d] text-xs font-bold text-gray-300">
+                            لم يودع بعد
+                        </span>
+                        <div class="text-right">
+                            <p class="font-extrabold text-white text-base">Sophon</p>
+                            <p class="text-xs text-textMuted mt-0.5">١ ديسمبر ٢٠٢٦</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. لوحة تحكم الأدمن السرية ==================== -->
+        <section id="view-admin" class="hidden space-y-4">
+            <div class="flex items-center justify-between pt-1">
+                <button onclick="exitAdminPanel()" class="px-3 py-1.5 rounded-xl bg-lossBg text-lossRed text-xs font-bold hover:bg-lossRed/20 transition">
+                    خروج من الإدارة
+                </button>
+                <div class="text-right">
+                    <h2 class="text-xl font-extrabold text-goldPrimary">لوحة تحكم الأدمن</h2>
+                    <p class="text-xs text-textMuted">إدارة المستخدمين، الطلبات المالية، الصفقات والإشعارات</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="card-surface rounded-2xl p-3">
+                    <p class="text-[11px] text-textMuted">المستخدمون</p>
+                    <p id="admin-stat-users" class="num-font text-lg font-extrabold text-white mt-0.5">0</p>
+                </div>
+                <div class="card-surface rounded-2xl p-3">
+                    <p class="text-[11px] text-textMuted">طلبات معلقة</p>
+                    <p id="admin-stat-pending" class="num-font text-lg font-extrabold text-goldPrimary mt-0.5">0</p>
+                </div>
+                <div class="card-surface rounded-2xl p-3">
+                    <p class="text-[11px] text-textMuted">إجمالي الأرصدة</p>
+                    <p id="admin-stat-balances" class="num-font text-lg font-extrabold text-profitGreen mt-0.5">$0</p>
+                </div>
+            </div>
+
+            <div class="bg-[#12161f] border border-borderDark rounded-2xl p-1 grid grid-cols-3 gap-1 text-xs font-bold">
+                <button id="admin-tab-requests" onclick="switchAdminTab('requests')" class="gold-btn py-2 rounded-xl text-[#11141a]">الطلبات المالية</button>
+                <button id="admin-tab-users" onclick="switchAdminTab('users')" class="py-2 rounded-xl text-textMuted hover:text-white">المستخدمون</button>
+                <button id="admin-tab-trades" onclick="switchAdminTab('trades')" class="py-2 rounded-xl text-textMuted hover:text-white">صفقات وإعدادات</button>
+            </div>
+
+            <div id="admin-panel-requests" class="space-y-3"></div>
+            <div id="admin-panel-users" class="hidden space-y-3"></div>
+
+            <div id="admin-panel-trades" class="hidden space-y-4">
+                <div class="card-surface rounded-3xl p-4 space-y-3 text-right border border-goldPrimary/25">
+                    <h3 class="font-bold text-sm text-goldPrimary">إرسال إشعار وتنبيه للمستخدمين</h3>
+                    <input id="admin-notif-title" type="text" placeholder="عنوان الإشعار (مثال: تنبيه هام)" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-goldPrimary">
+                    <textarea id="admin-notif-body" rows="2" placeholder="اكتب نص الإشعار الذي سيظهر للمستخدمين في الرئيسية ونافذة الجرس..." class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-goldPrimary"></textarea>
+                    <button onclick="adminSendNotification()" class="gold-btn w-full py-2.5 rounded-xl text-[#11141a] font-extrabold text-xs">
+                        إرسال الإشعار الآن
+                    </button>
+                </div>
+
+                <div class="card-surface rounded-3xl p-4 space-y-3 text-right">
+                    <h3 class="font-bold text-sm text-goldPrimary">إضافة صفقة وتحديث أرباح/خسائر</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[11px] text-textMuted block mb-1">العملة / الزوج</label>
+                            <input id="admin-trade-pair" type="text" value="BTC/USDT" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white num-font">
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-textMuted block mb-1">نوع الصفقة</label>
+                            <select id="admin-trade-type" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white">
+                                <option value="BUY">شراء (LONG)</option>
+                                <option value="SELL">بيع (SHORT)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[11px] text-textMuted block mb-1">مبلغ الصفقة ($)</label>
+                            <input id="admin-trade-amount" type="number" step="0.01" value="100" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white num-font">
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-textMuted block mb-1">الربح/الخسارة ($)</label>
+                            <input id="admin-trade-pnl" type="number" step="0.01" value="15" placeholder="موجب للربح، سالب للخسارة" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white num-font">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-textMuted block mb-1">المستخدم المستهدف</label>
+                        <select id="admin-trade-target" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="ALL">جميع المستخدمين النشطين</option>
+                        </select>
+                    </div>
+                    <button onclick="adminCreateTrade()" class="gold-btn w-full py-2.5 rounded-xl text-[#11141a] font-extrabold text-xs">
+                        تنفيذ الصفقة وتحديث الإحصائيات
+                    </button>
+                </div>
+
+                <div class="card-surface rounded-3xl p-4 space-y-3 text-right">
+                    <h3 class="font-bold text-sm text-goldPrimary">إعدادات البوت وعناوين المحافظ</h3>
+                    <div>
+                        <label class="text-[11px] text-textMuted block mb-1">يوزر البوت في تليجرام (بدون @)</label>
+                        <input id="admin-bot-username" type="text" placeholder="مثال: SmartTradingBot" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white num-font">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-textMuted block mb-1">عنوان محفظة الإيداع (USDT - TRC20)</label>
+                        <input id="admin-wallet-trc20" type="text" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white num-font">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-textMuted block mb-1">عنوان محفظة الإيداع (USDT - BEP20)</label>
+                        <input id="admin-wallet-bep20" type="text" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-xs text-white num-font">
+                    </div>
+                    <button onclick="adminSaveSettings()" class="w-full py-2.5 rounded-xl bg-[#222938] hover:bg-[#2b3447] text-white font-bold text-xs transition">
+                        حفظ الإعدادات
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== شريط التنقل السفلي ==================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#12161f]/95 backdrop-blur-md border-t border-[#1e2533]">
+        <div class="max-w-md mx-auto grid grid-cols-3 h-[68px] relative">
+            <button id="nav-wallet" onclick="switchTab('wallet')" class="relative flex flex-col items-center justify-center gap-1 text-textMuted hover:text-gray-200 transition">
+                <div id="bar-wallet" class="nav-active-bar hidden"></div>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                </svg>
+                <span class="text-xs font-bold">المحفظة</span>
+            </button>
+
+            <button id="nav-trades" onclick="switchTab('trades')" class="relative flex flex-col items-center justify-center gap-1 text-textMuted hover:text-gray-200 transition">
+                <div id="bar-trades" class="nav-active-bar hidden"></div>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span class="text-xs font-bold">الصفقات</span>
+            </button>
+
+            <button id="nav-home" onclick="switchTab('home')" class="relative flex flex-col items-center justify-center gap-1 text-goldPrimary transition">
+                <div id="bar-home" class="nav-active-bar"></div>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                <span class="text-xs font-extrabold">الرئيسية</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== نافذة الإيداع والسحب ==================== -->
+    <div id="action-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-cardDark border border-borderDark rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-white">✕</button>
+                <h3 id="modal-title" class="text-lg font-extrabold text-white">إيداع رصيد</h3>
+            </div>
+
+            <div class="flex gap-2">
+                <button id="net-trc20" onclick="selectNetwork('TRC20')" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-goldPrimary text-[#11141a]">USDT (TRC20)</button>
+                <button id="net-bep20" onclick="selectNetwork('BEP20')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-[#1a202c] text-gray-300">USDT (BEP20)</button>
+            </div>
+
+            <div id="deposit-box" class="space-y-3 text-right">
+                <div class="bg-[#0b0e14] border border-borderDark rounded-2xl p-3">
+                    <p class="text-[11px] text-textMuted mb-1">حوّل المبلغ إلى عنوان المحفظة التالي:</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="copyDepositAddress()" class="px-2.5 py-1 rounded-lg bg-goldPrimary/15 text-goldPrimary text-xs font-bold shrink-0">نسخ</button>
+                        <code id="deposit-wallet-address" class="num-font text-xs text-white break-all select-all">TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE</code>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-textMuted block mb-1">المبلغ المودع ($)</label>
+                    <input id="deposit-amount-input" type="number" min="1" step="0.01" placeholder="مثال: 50.00" class="w-full bg-[#0b0e14] border border-borderDark rounded-2xl px-4 py-3 text-white num-font font-bold focus:outline-none focus:border-goldPrimary">
+                </div>
+            </div>
+
+            <div id="withdraw-box" class="hidden space-y-3 text-right">
+                <div class="flex items-center justify-between text-xs text-textMuted">
+                    <span id="withdraw-max-balance" class="num-font text-goldPrimary font-bold">$0.00</span>
+                    <span>الرصيد المتاح للسحب:</span>
+                </div>
+                <div>
+                    <label class="text-xs text-textMuted block mb-1">عنوان محفظتك (USDT)</label>
+                    <input id="withdraw-addr-input" type="text" placeholder="أدخل عنوان المحفظة" class="w-full bg-[#0b0e14] border border-borderDark rounded-2xl px-4 py-3 text-xs text-white num-font focus:outline-none focus:border-goldPrimary">
+                </div>
+                <div>
+                    <label class="text-xs text-textMuted block mb-1">مبلغ السحب ($)</label>
+                    <input id="withdraw-amount-input" type="number" min="1" step="0.01" placeholder="0.00" class="w-full bg-[#0b0e14] border border-borderDark rounded-2xl px-4 py-3 text-white num-font font-bold focus:outline-none focus:border-goldPrimary">
+                </div>
+            </div>
+
+            <button id="modal-confirm-btn" onclick="handleModalConfirm()" class="gold-btn w-full py-3.5 rounded-2xl text-[#11141a] font-extrabold text-sm">
+                تأكيد طلب الإيداع
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة التداول الذكي للمستخدم ==================== -->
+    <div id="trade-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-cardDark border border-borderDark rounded-t-3xl sm:rounded-3xl p-5 space-y-4 text-right">
+            <div class="flex items-center justify-between">
+                <button onclick="closeTradeModal()" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-white">✕</button>
+                <h3 class="text-lg font-extrabold text-white">بدء صفقة تداول ذكية</h3>
+            </div>
+
+            <div class="bg-[#0b0e14] border border-borderDark rounded-2xl p-3.5 flex items-center justify-between">
+                <span id="trade-modal-balance" class="num-font text-base font-extrabold text-profitGreen">$0.00</span>
+                <span class="text-xs text-textMuted">رصيدك المتاح للتداول:</span>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <button type="button" onclick="setMaxTradeAmount()" class="text-xs font-bold text-goldPrimary hover:underline">الحد الأقصى</button>
+                    <label class="text-xs text-textMuted font-semibold">كم تريد تداول؟</label>
+                </div>
+                <input id="user-trade-amount-input" type="number" min="1" step="0.01" placeholder="أدخل مبلغ التداول ($)" class="w-full bg-[#0b0e14] border border-borderDark rounded-2xl px-4 py-3 text-white num-font font-extrabold text-base focus:outline-none focus:border-profitGreen">
+            </div>
+
+            <div class="bg-[#121822] border border-emerald-500/20 rounded-2xl p-3 text-xs text-gray-300 leading-relaxed">
+                ⏱️ ستُنفّذ الصفقة تلقائياً وتنجح خلال مدة عشوائية تتراوح بين <span class="text-profitGreen font-bold">1 إلى 24 ساعة</span> لتُضاف الأرباح إلى رصيدك فور اكتمالها.
+            </div>
+
+            <button onclick="startUserSmartTrade()" class="green-btn w-full py-3.5 rounded-2xl text-white font-extrabold text-sm">
+                تأكيد وبدء التداول الآن
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة الإشعارات والتنبيهات ==================== -->
+    <div id="notifications-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-cardDark border border-borderDark rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[82vh] flex flex-col text-right">
+            <div class="flex items-center justify-between">
+                <button onclick="closeNotificationsModal()" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-white">✕</button>
+                <h3 class="text-lg font-extrabold text-white">الإشعارات والتنبيهات</h3>
+            </div>
+            <div id="notifications-list-container" class="overflow-y-auto space-y-2.5 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة سجل العمليات ==================== -->
+    <div id="history-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-md bg-cardDark border border-borderDark rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between">
+                <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-white">✕</button>
+                <h3 class="text-lg font-extrabold text-white">سجل الإيداع والسحب</h3>
+            </div>
+            <div id="history-list-container" class="overflow-y-auto space-y-2.5 flex-1 text-right"></div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة كلمة مرور الأدمن ==================== -->
+    <div id="admin-pass-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-cardDark border border-borderDark rounded-3xl p-5 space-y-4 text-right">
+            <div class="flex items-center justify-between">
+                <button onclick="closeAdminPassModal()" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-white">✕</button>
+                <h3 class="text-base font-extrabold text-goldPrimary">دخول لوحة الأدمن</h3>
+            </div>
+            <p class="text-xs text-textMuted">أدخل كلمة المرور للوصول إلى لوحة تحكم البوت:</p>
+            <input id="admin-password-input" type="password" placeholder="كلمة المرور" class="w-full bg-[#0b0e14] border border-borderDark rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-goldPrimary">
+            <button onclick="verifyAdminPassword()" class="gold-btn w-full py-3 rounded-2xl text-[#11141a] font-extrabold text-sm">
+                دخول
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة تعديل بيانات مستخدم للأدمن ==================== -->
+    <div id="admin-edit-user-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-cardDark border border-borderDark rounded-3xl p-5 space-y-3 text-right">
+            <div class="flex items-center justify-between">
+                <button onclick="document.getElementById('admin-edit-user-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-white">✕</button>
+                <h3 id="edit-user-title" class="text-base font-extrabold text-white">تعديل مستخدم</h3>
+            </div>
+            <input id="edit-user-id" type="hidden">
+            <div>
+                <label class="text-xs text-textMuted block mb-1">الرصيد المتاح ($)</label>
+                <input id="edit-user-balance" type="number" step="0.01" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-sm text-white num-font">
+            </div>
+            <div>
+                <label class="text-xs text-textMuted block mb-1">إجمالي الأرباح ($)</label>
+                <input id="edit-user-profit" type="number" step="0.01" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-sm text-white num-font">
+            </div>
+            <div>
+                <label class="text-xs text-textMuted block mb-1">إجمالي الخسائر ($)</label>
+                <input id="edit-user-loss" type="number" step="0.01" class="w-full bg-[#0b0e14] border border-borderDark rounded-xl px-3 py-2 text-sm text-white num-font">
+            </div>
+            <button onclick="saveUserEdits()" class="gold-btn w-full py-3 rounded-2xl text-[#11141a] font-extrabold text-sm">
+                حفظ التعديلات
+            </button>
+        </div>
+    </div>
+
+    <!-- رسالة تنبيه سفلية Toast -->
+    <div id="toast-msg" class="hidden fixed bottom-20 inset-x-4 z-50 max-w-sm mx-auto bg-[#1e2534] border border-goldPrimary/40 text-white text-xs font-bold py-3 px-4 rounded-2xl shadow-2xl text-center"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // تهيئة Telegram WebApp SDK واستخراج بيانات المستخدم الحقيقية
+        const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+        if (tg) {
+            try {
+                tg.ready();
+                tg.expand();
+                tg.setHeaderColor('#171c26');
+                tg.setBackgroundColor('#0b0e14');
+            } catch (e) {}
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const refFromUrl = urlParams.get('ref') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param ? tg.initDataUnsafe.start_param.replace('ref_', '') : null);
+        const customBotUsername = urlParams.get('bot') || '';
+
+        const tgUnsafeUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+        const resolvedFullName = tgUnsafeUser
+            ? [tgUnsafeUser.first_name, tgUnsafeUser.last_name].filter(Boolean).join(' ').trim() || 'مستخدم تليجرام'
+            : (urlParams.get('name') || 'جاسم');
+
+        const tgUser = {
+            id: tgUnsafeUser && tgUnsafeUser.id ? String(tgUnsafeUser.id) : 'tg_user_1001',
+            first_name: resolvedFullName
+        };
+
+        // حالة التطبيق العامة
+        const appState = {
+            currentTab: 'home',
+            tradesFilter: 'open',
+            adminTab: 'requests',
+            selectedNetwork: 'TRC20',
+            adminTapCount: 0,
+            adminTapTimer: null,
+            isAdminAuthenticated: false,
+            userData: {
+                id: tgUser.id,
+                name: tgUser.first_name,
+                balance: 0,
+                profit: 0,
+                loss: 0,
+                refEarnings: 0,
+                referredBy: refFromUrl || null,
+                firstDepositDone: false,
+                joinedAt: Date.now()
+            },
+            settings: {
+                botUsername: customBotUsername || 'SmartTradingBot',
+                trc20: 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE',
+                bep20: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
+            },
+            allUsers: [],
+            allTransactions: [],
+            allTrades: [],
+            allNotifications: []
+        };
+
+        // إعداد Firebase السحابي إذا كان متاحاً في البيئة
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-trading-bot-prod';
+        const firebaseConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        let db = null;
+        let auth = null;
+        let currentUserAuth = null;
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-msg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                el.classList.add('hidden');
+            }, 2800);
+        }
+        window.showToast = showToast;
+
+        function formatMoney(val) {
+            const num = Number(val) || 0;
+            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatArabicDate(ts) {
+            try {
+                return new Date(ts || Date.now()).toLocaleDateString('ar-EG', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            } catch (e) {
+                return '١ ديسمبر ٢٠٢٦';
+            }
+        }
+
+        // حفظ واسترجاع الحالة محلياً لضمان الاستجابة الفورية والموثوقة
+        function saveLocalState() {
+            try {
+                localStorage.setItem('smart_bot_v3_' + tgUser.id, JSON.stringify({
+                    userData: appState.userData,
+                    settings: appState.settings,
+                    allUsers: appState.allUsers,
+                    allTransactions: appState.allTransactions,
+                    allTrades: appState.allTrades,
+                    allNotifications: appState.allNotifications
+                }));
+            } catch (e) {}
+        }
+
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem('smart_bot_v3_' + tgUser.id);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.userData = { ...appState.userData, ...(parsed.userData || {}), name: tgUser.first_name };
+                    appState.settings = { ...appState.settings, ...(parsed.settings || {}) };
+                    if (customBotUsername) appState.settings.botUsername = customBotUsername;
+                    appState.allUsers = Array.isArray(parsed.allUsers) && parsed.allUsers.length ? parsed.allUsers : [appState.userData];
+                    appState.allTransactions = Array.isArray(parsed.allTransactions) ? parsed.allTransactions : [];
+                    appState.allTrades = Array.isArray(parsed.allTrades) ? parsed.allTrades : [];
+                    appState.allNotifications = Array.isArray(parsed.allNotifications) ? parsed.allNotifications : [];
+                } else {
+                    appState.allUsers = [appState.userData];
+                }
+            } catch (e) {
+                appState.allUsers = [appState.userData];
+            }
+        }
+
+        async function initCloudDatabase() {
+            if (!hasValidFirebaseConfig()) return;
+            try {
+                const firebaseConfig = JSON.parse(firebaseConfigStr);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUserAuth = auth.currentUser;
+                if (!currentUserAuth) return;
+
+                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', tgUser.id);
+                const userSnap = await getDoc(userRef);
+                if (!userSnap.exists()) {
+                    await setDoc(userRef, appState.userData);
+                } else {
+                    await updateDoc(userRef, { name: tgUser.first_name });
+                }
+
+                onSnapshot(userRef, (snap) => {
+                    if (snap.exists()) {
+                        appState.userData = { ...appState.userData, ...snap.data(), name: tgUser.first_name };
+                        saveLocalState();
+                        renderAllUI();
+                    }
+                }, (err) => console.error(err));
+
+                const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main');
+                onSnapshot(settingsRef, (snap) => {
+                    if (snap.exists()) {
+                        appState.settings = { ...appState.settings, ...snap.data() };
+                        if (customBotUsername) appState.settings.botUsername = customBotUsername;
+                        saveLocalState();
+                        renderAllUI();
+                    } else {
+                        setDoc(settingsRef, appState.settings);
+                    }
+                }, (err) => console.error(err));
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
+                    appState.allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    saveLocalState();
+                    renderReferralsUI();
+                    renderAdminUI();
+                }, (err) => console.error(err));
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), (snap) => {
+                    appState.allTransactions = snap.docs
+                        .map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    saveLocalState();
+                    renderAdminUI();
+                }, (err) => console.error(err));
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'trades'), (snap) => {
+                    appState.allTrades = snap.docs
+                        .map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    saveLocalState();
+                    renderTradesUI();
+                }, (err) => console.error(err));
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), (snap) => {
+                    appState.allNotifications = snap.docs
+                        .map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    saveLocalState();
+                    renderNotificationsUI();
+                }, (err) => console.error(err));
+            } catch (e) {
+                console.warn('يعمل التطبيق بالوضع المحلي المدمج:', e);
+            }
+        }
+
+        // فحص الصفقات المفتوحة التي انتهت مدتها (من 1 إلى 24 ساعة) وإتمامها تلقائياً
+        async function processCompletedTrades() {
+            const now = Date.now();
+            let changed = false;
+
+            for (const trade of appState.allTrades) {
+                if (trade.status === 'open' && trade.endTime && now >= trade.endTime) {
+                    const tradeAmount = Number(trade.amount) || 0;
+                    const tradeProfit = Number(trade.pnl) || 0;
+                    trade.status = 'closed';
+                    changed = true;
+
+                    if (trade.targetUserId === tgUser.id) {
+                        appState.userData.balance = Number(((Number(appState.userData.balance) || 0) + tradeAmount + tradeProfit).toFixed(2));
+                        appState.userData.profit = Number(((Number(appState.userData.profit) || 0) + Math.max(0, tradeProfit)).toFixed(2));
+                        if (db && currentUserAuth) {
+                            const uRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', tgUser.id);
+                            await updateDoc(uRef, {
+                                balance: appState.userData.balance,
+                                profit: appState.userData.profit
+                            });
+                        }
+                    }
+
+                    if (db && currentUserAuth && trade.docId && !String(trade.docId).startsWith('local_')) {
+                        try {
+                            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'trades', trade.docId), { status: 'closed' });
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            if (changed) {
+                saveLocalState();
+                renderAllUI();
+            }
+        }
+
+        // تحديث جميع عناصر الواجهة
+        function renderUserUI() {
+            const u = appState.userData;
+            const balance = Number(u.balance) || 0;
+            const profit = Number(u.profit) || 0;
+            const loss = Number(u.loss) || 0;
+            const pnl = profit - loss;
+
+            const nameEl = document.getElementById('home-user-name');
+            if (nameEl) nameEl.textContent = u.name || tgUser.first_name;
+
+            document.getElementById('home-total-balance').textContent = formatMoney(balance);
+            document.getElementById('home-total-profit').textContent = formatMoney(profit);
+            document.getElementById('home-total-loss').textContent = formatMoney(loss);
+
+            const tradeBtn = document.getElementById('home-start-trade-btn');
+            if (tradeBtn) {
+                if (balance > 0) {
+                    tradeBtn.classList.remove('hidden');
+                } else {
+                    tradeBtn.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('wallet-available-balance').textContent = formatMoney(balance);
+            document.getElementById('wallet-stat-profit').textContent = formatMoney(profit);
+            document.getElementById('wallet-stat-loss').textContent = formatMoney(loss);
+
+            const pnlEl = document.getElementById('wallet-stat-pnl');
+            pnlEl.textContent = (pnl < 0 ? '-' : '') + formatMoney(Math.abs(pnl));
+            pnlEl.className = 'num-font text-2xl font-extrabold ' + (pnl >= 0 ? 'text-profitGreen' : 'text-lossRed');
+        }
+
+        function renderNotificationsUI() {
+            const latestEl = document.getElementById('home-latest-notif');
+            const bellDot = document.getElementById('notif-bell-dot');
+            const listEl = document.getElementById('notifications-list-container');
+            const notifs = appState.allNotifications || [];
+
+            if (notifs.length > 0) {
+                const top = notifs[0];
+                latestEl.textContent = top.title ? `${top.title}: ${top.body}` : top.body;
+                bellDot.classList.remove('hidden');
+                listEl.innerHTML = notifs.map(n => `
+                    <div class="rounded-2xl bg-[#0b0e14] border border-borderDark p-4 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-goldPrimary text-xs">${n.title || 'تنبيه من الإدارة'}</span>
+                            <span class="text-[10px] text-textMuted">${n.dateStr || ''}</span>
+                        </div>
+                        <p class="text-xs text-gray-200 leading-relaxed">${n.body}</p>
+                    </div>
+                `).join('');
+            } else {
+                latestEl.textContent = 'التنبيهات والإشعارات';
+                bellDot.classList.add('hidden');
+                listEl.innerHTML = `<div class="rounded-2xl bg-[#0b0e14] border border-borderDark p-6 text-center text-xs text-textMuted">لا توجد إشعارات حالياً</div>`;
+            }
+        }
+
+        function renderReferralsUI() {
+            const u = appState.userData;
+            const myRefs = appState.allUsers.filter(x => x.referredBy === tgUser.id);
+            document.getElementById('ref-total-earnings').textContent = formatMoney(u.refEarnings || 0);
+            document.getElementById('ref-total-count').textContent = String(myRefs.length);
+
+            const container = document.getElementById('referrals-list-container');
+            if (myRefs.length === 0) {
+                container.innerHTML = `
+                    <div class="card-surface rounded-3xl p-4 flex items-center justify-between">
+                        <span class="px-3.5 py-1.5 rounded-full bg-[#222836] border border-[#2f384d] text-xs font-bold text-gray-300">
+                            لم يودع بعد
+                        </span>
+                        <div class="text-right">
+                            <p class="font-extrabold text-white text-base">Sophon</p>
+                            <p class="text-xs text-textMuted mt-0.5">١ ديسمبر ٢٠٢٦</p>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = myRefs.map(refUser => {
+                const deposited = Boolean(refUser.firstDepositDone);
+                return `
+                    <div class="card-surface rounded-3xl p-4 flex items-center justify-between">
+                        <span class="px-3.5 py-1.5 rounded-full text-xs font-bold ${deposited ? 'bg-profitBg text-profitGreen border border-profitGreen/30' : 'bg-[#222836] border border-[#2f384d] text-gray-300'}">
+                            ${deposited ? 'تم الإيداع' : 'لم يودع بعد'}
+                        </span>
+                        <div class="text-right">
+                            <p class="font-extrabold text-white text-base">${refUser.name || 'مستخدم'}</p>
+                            <p class="text-xs text-textMuted mt-0.5">${formatArabicDate(refUser.joinedAt)}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderTradesUI() {
+            const container = document.getElementById('trades-list-container');
+            const isOpenTab = appState.tradesFilter === 'open';
+            const filtered = appState.allTrades.filter(t => {
+                const matchStatus = isOpenTab ? t.status === 'open' : t.status !== 'open';
+                const matchUser = !t.targetUserId || t.targetUserId === 'ALL' || t.targetUserId === tgUser.id;
+                return matchStatus && matchUser;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-14 text-center">
+                        <div class="w-16 h-16 rounded-full bg-[#1a202c] border border-[#252e40] flex items-center justify-center text-gray-400 mb-4">
+                            ${isOpenTab
+                                ? '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+                                : '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'}
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-1">${isOpenTab ? 'لا توجد صفقات مفتوحة' : 'لا توجد صفقات مغلقة'}</h3>
+                        <p class="text-xs text-textMuted">${isOpenTab ? 'يمكنك بدء صفقات جديدة من الشاشة الرئيسية' : 'ستظهر هنا الصفقات المكتملة وأرباحها'}</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(tr => {
+                const pnlVal = Number(tr.pnl) || 0;
+                const isProfit = pnlVal >= 0;
+                const remHours = tr.endTime ? Math.max(0, Math.ceil((tr.endTime - Date.now()) / (1000 * 60 * 60))) : (tr.durationHours || 1);
+                return `
+                    <div class="card-surface rounded-2xl p-4 flex items-center justify-between">
+                        <div class="text-left">
+                            <p class="num-font font-extrabold text-sm ${isProfit ? 'text-profitGreen' : 'text-lossRed'}">
+                                ${isProfit ? '+' : '-'}${formatMoney(Math.abs(pnlVal))}
+                            </p>
+                            <span class="text-[11px] text-textMuted">
+                                ${isOpenTab ? `تكتمل خلال ~${remHours} ساعة` : 'مكتملة'}
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${tr.type === 'SELL' ? 'bg-lossBg text-lossRed' : 'bg-profitBg text-profitGreen'}">${tr.type || 'BUY'}</span>
+                                <span class="font-extrabold text-white text-sm num-font">${tr.pair || 'BTC/USDT'}</span>
+                            </div>
+                            <p class="text-xs text-textMuted mt-1 num-font">المبلغ: ${formatMoney(tr.amount || 0)}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function updateWalletAddressDisplay() {
+            const addrEl = document.getElementById('deposit-wallet-address');
+            if (addrEl) {
+                addrEl.textContent = appState.selectedNetwork === 'TRC20' ? appState.settings.trc20 : appState.settings.bep20;
+            }
+            const botInput = document.getElementById('admin-bot-username');
+            if (botInput) botInput.value = appState.settings.botUsername || '';
+            const trcInput = document.getElementById('admin-wallet-trc20');
+            if (trcInput) trcInput.value = appState.settings.trc20 || '';
+            const bepInput = document.getElementById('admin-wallet-bep20');
+            if (bepInput) bepInput.value = appState.settings.bep20 || '';
+        }
+
+        function renderAdminUI() {
+            if (!appState.isAdminAuthenticated) return;
+            const users = appState.allUsers.length ? appState.allUsers : [appState.userData];
+            const pendingTxs = appState.allTransactions.filter(t => t.status === 'pending');
+            const totalBalances = users.reduce((acc, item) => acc + (Number(item.balance) || 0), 0);
+
+            document.getElementById('admin-stat-users').textContent = String(users.length);
+            document.getElementById('admin-stat-pending').textContent = String(pendingTxs.length);
+            document.getElementById('admin-stat-balances').textContent = '$' + totalBalances.toFixed(0);
+
+            const targetSelect = document.getElementById('admin-trade-target');
+            if (targetSelect) {
+                targetSelect.innerHTML = `<option value="ALL">جميع المستخدمين النشطين</option>` +
+                    users.map(u => `<option value="${u.id}">${u.name || u.id} (${formatMoney(u.balance || 0)})</option>`).join('');
+            }
+
+            const reqContainer = document.getElementById('admin-panel-requests');
+            if (appState.allTransactions.length === 0) {
+                reqContainer.innerHTML = `<div class="card-surface rounded-2xl p-6 text-center text-xs text-textMuted">لا توجد طلبات إيداع أو سحب حالياً</div>`;
+            } else {
+                reqContainer.innerHTML = appState.allTransactions.map(tx => {
+                    const isDep = tx.type === 'deposit';
+                    const statusBadge = tx.status === 'pending'
+                        ? '<span class="px-2.5 py-1 rounded-full bg-goldPrimary/15 text-goldPrimary text-[11px] font-bold">قيد المراجعة</span>'
+                        : tx.status === 'approved'
+                        ? '<span class="px-2.5 py-1 rounded-full bg-profitBg text-profitGreen text-[11px] font-bold">مقبول</span>'
+                        : '<span class="px-2.5 py-1 rounded-full bg-lossBg text-lossRed text-[11px] font-bold">مرفوض</span>';
+
+                    return `
+                        <div class="card-surface rounded-2xl p-4 space-y-2.5 text-right">
+                            <div class="flex items-center justify-between">
+                                ${statusBadge}
+                                <div>
+                                    <span class="font-extrabold text-sm ${isDep ? 'text-profitGreen' : 'text-goldPrimary'}">${isDep ? 'طلب إيداع' : 'طلب سحب'}</span>
+                                    <span class="text-xs text-textMuted mr-2">${tx.userName || tx.userId}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="num-font font-extrabold text-white text-sm">${formatMoney(tx.amount)}</span>
+                                <span class="text-textMuted num-font">${tx.network || 'TRC20'}</span>
+                            </div>
+                            ${tx.address ? `<p class="text-[11px] text-textMuted num-font break-all bg-[#0b0e14] p-2 rounded-xl">إلى: ${tx.address}</p>` : ''}
+                            ${tx.status === 'pending' ? `
+                                <div class="grid grid-cols-2 gap-2 pt-1">
+                                    <button onclick="adminProcessTx('${tx.docId}', 'rejected')" class="py-2 rounded-xl bg-lossBg text-lossRed font-bold text-xs">رفض</button>
+                                    <button onclick="adminProcessTx('${tx.docId}', 'approved')" class="py-2 rounded-xl bg-profitGreen text-[#0b0e14] font-extrabold text-xs">قبول وتأكيد</button>
+                                </div>` : ''}
+                        </div>`;
+                }).join('');
+            }
+
+            const usersContainer = document.getElementById('admin-panel-users');
+            usersContainer.innerHTML = users.map(u => `
+                <div class="card-surface rounded-2xl p-4 flex items-center justify-between">
+                    <button onclick="openEditUserModal('${u.id}')" class="px-3 py-1.5 rounded-xl bg-goldPrimary/15 text-goldPrimary text-xs font-bold">تعديل</button>
+                    <div class="text-right">
+                        <p class="font-extrabold text-white text-sm">${u.name || 'مستخدم'}</p>
+                        <p class="text-[11px] text-textMuted num-font">الرصيد: ${formatMoney(u.balance || 0)} | أرباح: ${formatMoney(u.profit || 0)}</p>
+                    </div>
+                </div>`).join('');
+        }
+
+        function renderAllUI() {
+            renderUserUI();
+            renderNotificationsUI();
+            renderReferralsUI();
+            renderTradesUI();
+            updateWalletAddressDisplay();
+            renderAdminUI();
+        }
+
+        // التنقل بين التبويبات
+        window.switchTab = function (tabName) {
+            appState.currentTab = tabName;
+            ['home', 'trades', 'wallet', 'referral', 'admin'].forEach(t => {
+                const sec = document.getElementById('view-' + t);
+                if (sec) sec.classList.toggle('hidden', t !== tabName);
+            });
+
+            ['home', 'trades', 'wallet'].forEach(t => {
+                const navBtn = document.getElementById('nav-' + t);
+                const bar = document.getElementById('bar-' + t);
+                const active = (tabName === t) || (t === 'wallet' && tabName === 'referral');
+                if (navBtn) {
+                    navBtn.classList.toggle('text-goldPrimary', active);
+                    navBtn.classList.toggle('text-textMuted', !active);
+                }
+                if (bar) bar.classList.toggle('hidden', !active);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.setTradesFilter = function (filter) {
+            appState.tradesFilter = filter;
+            const btnOpen = document.getElementById('btn-trades-open');
+            const btnClosed = document.getElementById('btn-trades-closed');
+            if (filter === 'open') {
+                btnOpen.className = 'gold-btn py-2.5 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 text-[#11141a]';
+                btnClosed.className = 'py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-textMuted hover:text-white transition';
+            } else {
+                btnClosed.className = 'gold-btn py-2.5 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 text-[#11141a]';
+                btnOpen.className = 'py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-textMuted hover:text-white transition';
+            }
+            renderTradesUI();
+        };
+
+        // نوافذ الإيداع والسحب والتداول والإشعارات
+        let currentActionType = 'deposit';
+        window.openActionModal = function (type) {
+            currentActionType = type;
+            const isDep = type === 'deposit';
+            document.getElementById('modal-title').textContent = isDep ? 'إيداع رصيد' : 'سحب رصيد';
+            document.getElementById('deposit-box').classList.toggle('hidden', !isDep);
+            document.getElementById('withdraw-box').classList.toggle('hidden', isDep);
+            document.getElementById('modal-confirm-btn').textContent = isDep ? 'تأكيد طلب الإيداع' : 'تأكيد طلب السحب';
+            document.getElementById('withdraw-max-balance').textContent = formatMoney(appState.userData.balance || 0);
+            updateWalletAddressDisplay();
+            document.getElementById('action-modal').classList.remove('hidden');
+        };
+
+        window.closeModal = function () {
+            document.getElementById('action-modal').classList.add('hidden');
+        };
+
+        window.selectNetwork = function (net) {
+            appState.selectedNetwork = net;
+            const trcBtn = document.getElementById('net-trc20');
+            const bepBtn = document.getElementById('net-bep20');
+            if (net === 'TRC20') {
+                trcBtn.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold bg-goldPrimary text-[#11141a]';
+                bepBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-[#1a202c] text-gray-300';
+            } else {
+                bepBtn.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold bg-goldPrimary text-[#11141a]';
+                trcBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-[#1a202c] text-gray-300';
+            }
+            updateWalletAddressDisplay();
+        };
+
+        window.copyDepositAddress = function () {
+            const addr = document.getElementById('deposit-wallet-address').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = addr;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('تم نسخ عنوان المحفظة');
+        };
+
+        window.handleModalConfirm = async function () {
+            if (currentActionType === 'deposit') {
+                const amount = parseFloat(document.getElementById('deposit-amount-input').value);
+                if (!amount || amount <= 0) return showToast('يرجى إدخال مبلغ الإيداع الصحيح');
+
+                const txObj = {
+                    docId: 'local_tx_' + Date.now(),
+                    type: 'deposit',
+                    userId: tgUser.id,
+                    userName: tgUser.first_name,
+                    amount,
+                    network: appState.selectedNetwork,
+                    status: 'pending',
+                    timestamp: Date.now()
+                };
+
+                if (db && currentUserAuth) {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), txObj);
+                } else {
+                    appState.allTransactions.unshift(txObj);
+                    saveLocalState();
+                    renderAdminUI();
+                }
+                document.getElementById('deposit-amount-input').value = '';
+                closeModal();
+                showToast('تم إرسال طلب الإيداع للإدارة بنجاح');
+            } else {
+                const addr = document.getElementById('withdraw-addr-input').value.trim();
+                const amount = parseFloat(document.getElementById('withdraw-amount-input').value);
+                if (!addr) return showToast('يرجى إدخال عنوان محفظتك');
+                if (!amount || amount <= 0) return showToast('يرجى إدخال مبلغ السحب');
+                if (amount > (Number(appState.userData.balance) || 0)) return showToast('رصيدك المتاح غير كافٍ');
+
+                const txObj = {
+                    docId: 'local_tx_' + Date.now(),
+                    type: 'withdraw',
+                    userId: tgUser.id,
+                    userName: tgUser.first_name,
+                    amount,
+                    address: addr,
+                    network: appState.selectedNetwork,
+                    status: 'pending',
+                    timestamp: Date.now()
+                };
+
+                if (db && currentUserAuth) {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), txObj);
+                } else {
+                    appState.allTransactions.unshift(txObj);
+                    saveLocalState();
+                    renderAdminUI();
+                }
+                document.getElementById('withdraw-addr-input').value = '';
+                document.getElementById('withdraw-amount-input').value = '';
+                closeModal();
+                showToast('تم إرسال طلب السحب بنجاح وهو قيد المراجعة');
+            }
+        };
+
+        window.openTradeModal = function () {
+            const bal = Number(appState.userData.balance) || 0;
+            if (bal <= 0) return showToast('يجب توفر رصيد في حسابك لبدء التداول');
+            document.getElementById('trade-modal-balance').textContent = formatMoney(bal);
+            document.getElementById('user-trade-amount-input').value = '';
+            document.getElementById('trade-modal').classList.remove('hidden');
+        };
+
+        window.closeTradeModal = function () {
+            document.getElementById('trade-modal').classList.add('hidden');
+        };
+
+        window.setMaxTradeAmount = function () {
+            const bal = Number(appState.userData.balance) || 0;
+            document.getElementById('user-trade-amount-input').value = bal.toFixed(2);
+        };
+
+        window.startUserSmartTrade = async function () {
+            const amount = parseFloat(document.getElementById('user-trade-amount-input').value);
+            const currentBalance = Number(appState.userData.balance) || 0;
+            if (!amount || amount <= 0) return showToast('يرجى إدخال مبلغ صحيح للتداول');
+            if (amount > currentBalance) return showToast('المبلغ المدخل أكبر من رصيدك المتاح');
+
+            const pairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'GOLD/USD', 'BNB/USDT'];
+            const randomPair = pairs[Math.floor(Math.random() * pairs.length)];
+            const randomHours = Math.floor(Math.random() * 24) + 1;
+            const durationMs = randomHours * 60 * 60 * 1000;
+            const profitRate = (Math.floor(Math.random() * 18) + 8) / 100;
+            const expectedProfit = Number((amount * profitRate).toFixed(2));
+
+            appState.userData.balance = Number((currentBalance - amount).toFixed(2));
+            const newTrade = {
+                docId: 'local_tr_' + Date.now(),
+                pair: randomPair,
+                type: 'BUY',
+                amount,
+                pnl: expectedProfit,
+                targetUserId: tgUser.id,
+                status: 'open',
+                durationHours: randomHours,
+                timestamp: Date.now(),
+                endTime: Date.now() + durationMs
+            };
+
+            if (db && currentUserAuth) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', tgUser.id), { balance: appState.userData.balance });
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'trades'), newTrade);
+            } else {
+                appState.allTrades.unshift(newTrade);
+                saveLocalState();
+            }
+
+            closeTradeModal();
+            renderAllUI();
+            showToast(`تم فتح صفقة ${randomPair} وستنجح خلال ${randomHours} ساعة`);
+        };
+
+        window.openNotificationsModal = function () {
+            renderNotificationsUI();
+            document.getElementById('notifications-modal').classList.remove('hidden');
+            document.getElementById('notif-bell-dot').classList.add('hidden');
+        };
+
+        window.closeNotificationsModal = function () {
+            document.getElementById('notifications-modal').classList.add('hidden');
+        };
+
+        window.openHistoryModal = function () {
+            const container = document.getElementById('history-list-container');
+            const myTxs = appState.allTransactions.filter(t => t.userId === tgUser.id);
+            if (myTxs.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-textMuted py-8">لا توجد عمليات سابقة</p>`;
+            } else {
+                container.innerHTML = myTxs.map(tx => `
+                    <div class="bg-[#0b0e14] border border-borderDark rounded-2xl p-3.5 flex items-center justify-between">
+                        <span class="text-xs font-bold ${tx.status === 'approved' ? 'text-profitGreen' : tx.status === 'rejected' ? 'text-lossRed' : 'text-goldPrimary'}">
+                            ${tx.status === 'approved' ? 'مقبول' : tx.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}
+                        </span>
+                        <div class="text-right">
+                            <p class="text-sm font-extrabold text-white num-font">${tx.type === 'deposit' ? 'إيداع' : 'سحب'} ${formatMoney(tx.amount)}</p>
+                            <p class="text-[11px] text-textMuted num-font">${tx.network || 'TRC20'}</p>
+                        </div>
+                    </div>`).join('');
+            }
+            document.getElementById('history-modal').classList.remove('hidden');
+        };
+
+        window.closeHistoryModal = function () {
+            document.getElementById('history-modal').classList.add('hidden');
+        };
+
+        window.copyReferralLink = function () {
+            const botUser = (appState.settings.botUsername || customBotUsername || 'SmartTradingBot').replace('@', '');
+            const refLink = `https://t.me/${botUser}?start=ref_${tgUser.id}`;
+            const temp = document.createElement('textarea');
+            temp.value = refLink;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('تم نسخ رابط الدعوة الخاص بالبوت');
+        };
+
+        // بوابة الأدمن السرية (10 نقرات على اسم المستخدم + كلمة المرور aemn123aemn)
+        window.handleSecretAdminTap = function () {
+            appState.adminTapCount += 1;
+            clearTimeout(appState.adminTapTimer);
+            appState.adminTapTimer = setTimeout(() => {
+                appState.adminTapCount = 0;
+            }, 2500);
+
+            if (appState.adminTapCount >= 10) {
+                appState.adminTapCount = 0;
+                if (appState.isAdminAuthenticated) {
+                    renderAdminUI();
+                    switchTab('admin');
+                } else {
+                    document.getElementById('admin-password-input').value = '';
+                    document.getElementById('admin-pass-modal').classList.remove('hidden');
+                }
+            }
+        };
+
+        window.closeAdminPassModal = function () {
+            document.getElementById('admin-pass-modal').classList.add('hidden');
+        };
+
+        window.verifyAdminPassword = function () {
+            const pass = document.getElementById('admin-password-input').value;
+            if (pass === 'aemn123aemn') {
+                appState.isAdminAuthenticated = true;
+                closeAdminPassModal();
+                renderAdminUI();
+                switchTab('admin');
+                showToast('تم فتح لوحة تحكم الأدمن');
+            } else {
+                showToast('كلمة المرور غير صحيحة');
+            }
+        };
+
+        window.exitAdminPanel = function () {
+            appState.isAdminAuthenticated = false;
+            switchTab('home');
+        };
+
+        window.switchAdminTab = function (tab) {
+            appState.adminTab = tab;
+            ['requests', 'users', 'trades'].forEach(t => {
+                document.getElementById('admin-panel-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('admin-tab-' + t);
+                btn.className = (t === tab)
+                    ? 'gold-btn py-2 rounded-xl text-[#11141a]'
+                    : 'py-2 rounded-xl text-textMuted hover:text-white';
+            });
+            renderAdminUI();
+        };
+
+        window.adminProcessTx = async function (txDocId, decision) {
+            const tx = appState.allTransactions.find(t => t.docId === txDocId);
+            if (!tx) return;
+            tx.status = decision;
+
+            if (decision === 'approved') {
+                const amount = Number(tx.amount) || 0;
+                if (tx.userId === tgUser.id) {
+                    if (tx.type === 'deposit') {
+                        if (!appState.userData.firstDepositDone && appState.userData.referredBy) {
+                            appState.userData.refEarnings = (Number(appState.userData.refEarnings) || 0) + (amount * 0.10);
+                        }
+                        appState.userData.balance = (Number(appState.userData.balance) || 0) + amount;
+                        appState.userData.firstDepositDone = true;
+                    } else {
+                        appState.userData.balance = Math.max(0, (Number(appState.userData.balance) || 0) - amount);
+                    }
+                }
+                if (db && currentUserAuth) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', txDocId), { status: decision });
+                    const targetRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', tx.userId);
+                    const targetSnap = await getDoc(targetRef);
+                    if (targetSnap.exists()) {
+                        const uData = targetSnap.data();
+                        if (tx.type === 'deposit') {
+                            await updateDoc(targetRef, {
+                                balance: (Number(uData.balance) || 0) + amount,
+                                firstDepositDone: true
+                            });
+                            if (!uData.firstDepositDone && uData.referredBy) {
+                                const invRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', uData.referredBy);
+                                const invSnap = await getDoc(invRef);
+                                if (invSnap.exists()) {
+                                    const invData = invSnap.data();
+                                    const bonus = amount * 0.10;
+                                    await updateDoc(invRef, {
+                                        balance: (Number(invData.balance) || 0) + bonus,
+                                        refEarnings: (Number(invData.refEarnings) || 0) + bonus
+                                    });
+                                }
+                            }
+                        } else {
+                            await updateDoc(targetRef, { balance: Math.max(0, (Number(uData.balance) || 0) - amount) });
+                        }
+                    }
+                }
+            } else if (db && currentUserAuth) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', txDocId), { status: decision });
+            }
+
+            saveLocalState();
+            renderAllUI();
+            showToast(decision === 'approved' ? 'تم قبول الطلب وتحديث الرصيد' : 'تم رفض الطلب');
+        };
+
+        window.openEditUserModal = function (userId) {
+            const u = appState.allUsers.find(x => x.id === userId) || appState.userData;
+            document.getElementById('edit-user-id').value = u.id;
+            document.getElementById('edit-user-title').textContent = `تعديل: ${u.name || u.id}`;
+            document.getElementById('edit-user-balance').value = u.balance || 0;
+            document.getElementById('edit-user-profit').value = u.profit || 0;
+            document.getElementById('edit-user-loss').value = u.loss || 0;
+            document.getElementById('admin-edit-user-modal').classList.remove('hidden');
+        };
+
+        window.saveUserEdits = async function () {
+            const userId = document.getElementById('edit-user-id').value;
+            const balance = parseFloat(document.getElementById('edit-user-balance').value) || 0;
+            const profit = parseFloat(document.getElementById('edit-user-profit').value) || 0;
+            const loss = parseFloat(document.getElementById('edit-user-loss').value) || 0;
+
+            if (userId === tgUser.id) {
+                appState.userData = { ...appState.userData, balance, profit, loss };
+            }
+            const target = appState.allUsers.find(x => x.id === userId);
+            if (target) Object.assign(target, { balance, profit, loss });
+
+            if (db && currentUserAuth) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', userId), { balance, profit, loss });
+            }
+
+            saveLocalState();
+            renderAllUI();
+            document.getElementById('admin-edit-user-modal').classList.add('hidden');
+            showToast('تم حفظ تعديلات المستخدم');
+        };
+
+        window.adminCreateTrade = async function () {
+            const pair = document.getElementById('admin-trade-pair').value || 'BTC/USDT';
+            const type = document.getElementById('admin-trade-type').value;
+            const amount = parseFloat(document.getElementById('admin-trade-amount').value) || 50;
+            const pnl = parseFloat(document.getElementById('admin-trade-pnl').value) || 0;
+            const targetUserId = document.getElementById('admin-trade-target').value;
+
+            const tradeObj = {
+                docId: 'local_tr_' + Date.now(),
+                pair,
+                type,
+                amount,
+                pnl,
+                targetUserId,
+                status: 'closed',
+                timestamp: Date.now()
+            };
+
+            appState.allTrades.unshift(tradeObj);
+            if (targetUserId === 'ALL' || targetUserId === tgUser.id) {
+                appState.userData.balance = Math.max(0, (Number(appState.userData.balance) || 0) + pnl);
+                if (pnl > 0) appState.userData.profit = (Number(appState.userData.profit) || 0) + pnl;
+                if (pnl < 0) appState.userData.loss = (Number(appState.userData.loss) || 0) + Math.abs(pnl);
+            }
+
+            if (db && currentUserAuth) {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'trades'), tradeObj);
+                const targets = targetUserId === 'ALL'
+                    ? appState.allUsers.filter(u => (Number(u.balance) || 0) > 0)
+                    : appState.allUsers.filter(u => u.id === targetUserId);
+                for (const u of targets) {
+                    const newBal = Math.max(0, (Number(u.balance) || 0) + pnl);
+                    const newProfit = pnl > 0 ? (Number(u.profit) || 0) + pnl : (Number(u.profit) || 0);
+                    const newLoss = pnl < 0 ? (Number(u.loss) || 0) + Math.abs(pnl) : (Number(u.loss) || 0);
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', u.id), { balance: newBal, profit: newProfit, loss: newLoss });
+                }
+            }
+
+            saveLocalState();
+            renderAllUI();
+            showToast('تم تنفيذ الصفقة وتحديث الإحصائيات');
+        };
+
+        window.adminSendNotification = async function () {
+            const title = document.getElementById('admin-notif-title').value.trim() || 'تنبيه من الإدارة';
+            const body = document.getElementById('admin-notif-body').value.trim();
+            if (!body) return showToast('يرجى كتابة نص الإشعار أولاً');
+
+            const notifObj = {
+                docId: 'local_n_' + Date.now(),
+                title,
+                body,
+                timestamp: Date.now(),
+                dateStr: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            appState.allNotifications.unshift(notifObj);
+            if (db && currentUserAuth) {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), notifObj);
+            }
+
+            document.getElementById('admin-notif-title').value = '';
+            document.getElementById('admin-notif-body').value = '';
+            saveLocalState();
+            renderNotificationsUI();
+            showToast('تم إرسال الإشعار بنجاح');
+        };
+
+        window.adminSaveSettings = async function () {
+            const botUsername = document.getElementById('admin-bot-username').value.trim().replace('@', '') || 'SmartTradingBot';
+            const trc20 = document.getElementById('admin-wallet-trc20').value.trim();
+            const bep20 = document.getElementById('admin-wallet-bep20').value.trim();
+            if (!trc20 || !bep20) return showToast('يرجى إدخال العناوين كاملة');
+
+            appState.settings = { botUsername, trc20, bep20 };
+            if (db && currentUserAuth) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), appState.settings);
+            }
+
+            saveLocalState();
+            updateWalletAddressDisplay();
+            showToast('تم حفظ إعدادات البوت والمحافظ');
+        };
+
+        window.handleCloseApp = function () {
+            if (tg && tg.close) {
+                tg.close();
+            } else {
+                showToast('تم حفظ جلستك بنجاح');
+            }
+        };
+
+        // تشغيل فوري للواجهة ثم متابعة الصفقات والاتصال السحابي
+        loadLocalState();
+        renderAllUI();
+        processCompletedTrades();
+        setInterval(processCompletedTrades, 60000);
+        initCloudDatabase();
+    </script>
+</body>
+</html>
